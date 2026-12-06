@@ -2,29 +2,35 @@ name: Generate Snake
 
 on:
   schedule:
-    # Run every 12 hours
+    # Every 12 hours. GitHub pauses scheduled workflows after 60 days without
+    # repo activity; if the snake stops updating, re-enable it in the Actions tab.
     - cron: "0 */12 * * *"
   workflow_dispatch:
   push:
     branches:
       - main
 
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Generate Snake SVG
-        uses: Platane/snk@v3
-        with:
-          github_user_name: ${{ github.RuchitPahadia }}
-          outputs: |
-            dist/github-contribution-grid-snake.svg?color_snake=%236DB33F
-            dist/github-contribution-grid-snake-dark.svg?color_snake=%236db33f&palette=github-dark
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+# Lets the job push the generated SVGs to the `output` branch.
+permissions:
+  contents: write
 
-      - name: Push Snake SVG to Output Branch
-        uses: crazy-max/ghaction-github-pages@v4
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Generate snake SVGs from the contribution graph
+        uses: Platane/snk/svg-only@v3
+        with:
+          # Must resolve to a real username. The old `${{ github.RuchitPahadia }}`
+          # was empty, so the run failed and the `output` branch never existed.
+          github_user_name: ${{ github.repository_owner }}
+          outputs: |
+            dist/github-contribution-grid-snake.svg?color_snake=#6DB33F
+            dist/github-contribution-grid-snake-dark.svg?palette=github-dark&color_snake=#6DB33F
+
+      - name: Push SVGs to the output branch
+        uses: crazy-max/ghaction-github-pages@v5
         with:
           target_branch: output
           build_dir: dist
